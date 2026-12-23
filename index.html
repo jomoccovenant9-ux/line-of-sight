@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Line of Sight</title>
+<meta name="description" content="A real-life shooting game. Your phone is the gun and your camera is the map. Play with friends in the same room, no app or account needed.">
+<meta property="og:title" content="Line of Sight">
+<meta property="og:description" content="Your phone is the gun. Your camera is the map. Tap to join the match.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=Saira:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light;--paper:#f4f2ee;--ink:#17181a;--red:#cf2414;--line:#d5d1c8;--wall:#c9c5bc;}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{position:relative;background:var(--wall);color:var(--ink);font:16px/1.45 Saira,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+h1,h2,.big{font-family:"Saira Condensed",Saira,sans-serif;font-weight:800;line-height:1;margin:0}h1{font-size:clamp(38px,11vw,54px)}h2{font-size:34px}h3{font-size:16px;margin:14px 0 6px}p{margin:0}small{font-size:13px;opacity:.7}
+#stage,#stage>canvas,#cam,#flash{position:absolute;inset:0;width:100%;height:100%}#stage{isolation:isolate;overflow:hidden;touch-action:none;background:radial-gradient(circle at 50% 24%,#e4e1d9 0,#c9c5bc 55%,#a19d94 100%)}
+#stage::before{content:"";position:absolute;left:50%;top:clamp(120px,22%,240px);width:min(92vw,520px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;opacity:.5;background:radial-gradient(circle,var(--red) 0 5%,transparent 5.4% 15%,var(--red) 15.4% 17.5%,transparent 18% 30%,var(--red) 30.4% 32.5%,transparent 33% 46%,var(--red) 46.4% 48.5%,transparent 49%)}[data-screen=home] #stage::before{margin-top:18px}.live #stage::before{display:none}
+#stage::before{z-index:0}#cam{z-index:1}#gl{z-index:2}#fx{z-index:3}#title,#safe,#hud,#boss,#toast,#finder,#flash,#over{z-index:4}#cam{object-fit:cover;opacity:0}.live #cam{opacity:1}canvas{pointer-events:none}
+#title{position:absolute;left:18px;top:14px;pointer-events:none}body:not([data-screen=home]) #title{display:none}.live #title{color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.6)}
+#panel{position:absolute;left:0;right:0;bottom:0;background:var(--paper);padding:16px 16px max(16px,env(safe-area-inset-bottom));overflow-y:auto;max-height:64vh;max-height:64dvh;border-top:4px solid var(--red)}
+.screen{display:grid;gap:12px;max-width:560px;margin:0 auto}
+button{font:600 16px/1.2 Saira,sans-serif;color:var(--ink);background:#fff;border:1.5px solid #8b8780;border-radius:6px;min-height:46px;padding:10px 14px;cursor:pointer;touch-action:manipulation}
+button:active:not(:disabled){background:#e6e2da}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #2563d9;outline-offset:2px}
+.go{background:var(--red);border-color:var(--red);color:#fff;font-size:18px;font-weight:700;min-height:56px;width:100%}.go:active:not(:disabled){background:#a81b0e}
+input{font:600 17px Saira,sans-serif;color:var(--ink);background:#fff;border:1.5px solid #8b8780;border-radius:6px;height:48px;padding:0 12px;width:100%;-webkit-user-select:text;user-select:text}
+label{font-weight:600;display:grid;gap:4px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two button{display:grid;gap:2px;justify-items:start;align-content:start;text-align:left;padding:11px 13px}.two b{font-size:17px}.two span{font-weight:400;font-size:14px}
+.join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}#codein{text-transform:uppercase}
+.row{display:flex;gap:12px;width:100%;margin-top:8px;align-items:center;text-align:left}.row span:nth-child(2){flex:1;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.warn{font-weight:600;background:var(--ink);color:#fff;border-radius:6px;padding:10px 13px;font-size:15px}#lobbynote,#startrow,#again{display:grid;gap:10px}#lobbynote:empty,#open:empty,#codeerr:empty,#netnote:empty,#camwhy:empty,#copied:empty,#podium:empty,#invited:empty{display:none}
+.tiny{font-size:14px}#codeerr{font-weight:600}.head{display:flex;align-items:center;justify-content:space-between;gap:10px}.head .big{font-size:52px;letter-spacing:.05em}
+.seg{display:flex;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden;margin-bottom:8px}.seg button{flex:1;border:0;border-radius:0;padding:8px 5px;font-size:15px;min-height:44px}.seg button+button{border-left:1.5px solid var(--ink)}.seg [aria-pressed=true]{background:var(--ink);color:#fff}.seg button:disabled{opacity:1}
+ul{list-style:none;margin:0;padding:0;border-block:1.5px solid var(--ink)}ul li{display:flex;align-items:center;gap:10px;min-height:50px;padding:3px 2px}ul li+li{border-top:1px solid var(--line)}
+.nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dot{width:14px;height:26px;flex:none}.sw{width:26px;height:26px;border-radius:4px;border:1.5px solid var(--ink);flex:none}.mini{min-height:44px;padding:6px 12px;font-size:14px}
+#guns{display:flex;gap:8px;overflow-x:auto;margin-inline:-16px;padding:0 16px 4px}#guns button{flex:none}#guns [aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.stat{display:grid;grid-template-columns:minmax(0,1fr) 1fr;gap:10px;align-items:center;font-size:15px;margin-top:5px}.stat b,#scanbar{display:block;height:8px;background:var(--line)}.stat i,#scanbar i{display:block;height:100%;background:var(--ink)}#scanbar{height:12px}#scanbar i{background:var(--red)}
+ol{margin:0;padding-left:1.3em;display:grid;gap:6px}#link{font-weight:600;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all;background:#fff;border:1.5px solid #8b8780;border-radius:6px;padding:11px 12px;font-size:15px}
+/* over the camera */
+#hud,#over,#boss,#toast,#finder,#safe{position:absolute;pointer-events:none}
+body:not([data-screen=play]) :is(#hud,#over,#boss,#safe){display:none}body:not([data-screen=play]):not([data-screen=scan]) :is(#toast,#finder){display:none}
+#hud{left:12px;right:12px;top:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font:700 17px/1.2 Saira,sans-serif;color:#fff}#clock,#score,#feed p,#toast,#finder{background:rgba(12,13,15,.62);border-radius:5px}#clock,#score{padding:7px 11px;font-variant-numeric:tabular-nums}#score{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}#score:has(i){background:none;padding:0}#score i{font-style:normal;border-radius:5px;padding:7px 10px;font-size:15px}#score:empty{display:none}
+#feed{position:absolute;left:0;top:82px;font-size:14px;font-weight:600}#feed p{padding:3px 9px;margin-bottom:3px;width:max-content;max-width:62vw}
+#toast{left:50%;top:29%;transform:translateX(-50%);opacity:0;color:#fff;font-weight:700;padding:7px 14px;width:max-content;max-width:86%;text-align:center;transition:opacity .12s}#toast.on{opacity:1}#toast.good{background:#fff;color:var(--ink)}#toast.bad{background:var(--red)}#toast.big{font:800 30px/1.1 "Saira Condensed",sans-serif}
+#over{inset:0;display:grid;place-content:center;justify-items:center;text-align:center;background:rgba(8,9,10,.55);color:#fff;font-weight:600;font-size:18px;padding:24px}#over:empty{display:none}#over b{font:800 130px/1 "Saira Condensed",sans-serif}
+#boss{left:12px;right:12px;top:58px;color:#fff;font-weight:700;text-align:center;text-shadow:0 1px 6px #000}#boss:empty{display:none}#boss b{display:block;height:9px;background:rgba(12,13,15,.62);margin-top:3px}#boss i{display:block;height:100%;background:#ff3a24}
+#finder{left:50%;top:62%;transform:translateX(-50%);color:#fff;padding:9px 14px;font-weight:600;font-size:14px;width:max-content;max-width:90%;text-align:center}#finder:empty{display:none}#finder .bar{display:block;height:5px;background:rgba(255,255,255,.3);margin-bottom:6px}#finder .bar i{display:block;height:100%;background:#fff}
+#safe{inset:0;border:5px solid rgba(255,255,255,.85)}
+#flash{background:#fff;opacity:0;pointer-events:none}#flash.on{animation:dazzle 3s ease-in}@keyframes dazzle{0%,55%{opacity:1}100%{opacity:0}}
+/* controls sit on the camera, not on a panel */
+body[data-screen=play] #panel{background:none;border:0;overflow:visible;padding-top:0;pointer-events:none;color:#fff}body[data-screen=play] #play{max-width:none}body[data-screen=play] button{pointer-events:auto}
+#play{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:14px}.left{display:grid;gap:14px;max-width:230px}.kits{display:flex;gap:10px}
+.kit{position:relative;width:60px;height:60px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(12,13,15,.55);border:1.5px solid rgba(255,255,255,.75)}.kit:active:not(:disabled){background:rgba(255,255,255,.35)}.kit svg{width:30px;height:30px;fill:#fff}.kit i{position:absolute;right:-4px;top:-4px;min-width:23px;height:23px;border-radius:12px;background:#fff;color:var(--ink);font:700 14px/23px Saira,sans-serif;text-align:center}
+#hp{text-shadow:0 1px 6px rgba(0,0,0,.8)}#hp span{font:800 44px/1 "Saira Condensed",sans-serif}#hp b{display:block;height:9px;background:rgba(12,13,15,.6);margin-top:2px;border:1px solid rgba(255,255,255,.7)}#hp i{display:block;height:100%;background:#fff}#hp.low i{background:#ff3a24}
+#quit{min-height:44px;padding:4px 12px;font-size:14px;background:rgba(12,13,15,.55);color:#fff;border-color:rgba(255,255,255,.6);justify-self:start}
+#fire{--heat:0%;touch-action:none;width:122px;height:122px;border-radius:50%;padding:7px;border:0;background:conic-gradient(#ff3a24 var(--heat),rgba(255,255,255,.35) 0);color:#fff}#fire>span{display:grid;place-content:center;width:100%;height:100%;border-radius:50%;background:rgba(12,13,15,.72);border:2px solid #fff;font:800 27px/1 "Saira Condensed",sans-serif}#fire small{display:block;font:600 14px/1.2 Saira,sans-serif;opacity:1;margin-top:3px}#fire:active>span{background:rgba(207,36,20,.85)}#fire.hot>span{background:#8d1a0e;font-size:22px}
+#podium{display:flex;justify-content:center;align-items:flex-end;gap:6px;height:112px}#podium>div:not(.solo){flex:1;max-width:120px;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-weight:600;height:100%}#podium span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#podium b{display:grid;place-items:center;color:#fff;font:800 28px/1 "Saira Condensed",sans-serif}.p1 b{height:86px}.p2 b{height:58px}.p3 b{height:40px}.solo{align-self:center;text-align:center;font-weight:600}#podium .solo b{color:var(--ink);font-size:70px}#who{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px}
+@media(max-height:700px){h1{font-size:34px}#panel{padding-top:12px}.screen{gap:10px}#fire{width:108px;height:108px}}
+@media(min-aspect-ratio:1/1){body:not([data-screen=play]) #panel{left:auto;top:0;width:min(400px,50vw);max-height:none;border-top:0;border-left:4px solid var(--red)}body:not([data-screen=play]) .screen{align-content:center;min-height:100%}body:not([data-screen=play]) #stage{right:min(400px,50vw);width:auto}#stage::before{top:50%}#over b{font-size:90px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body data-screen="home">
+<main id="stage">
+<video id="cam" playsinline muted autoplay></video><canvas id="gl"></canvas><canvas id="fx"></canvas>
+<div id="title"><h1>Line of Sight</h1></div>
+<div id="safe" hidden></div><div id="hud"><div id="clock"></div><div id="score"></div><div id="feed"></div></div><div id="boss"></div>
+<div id="toast" role="status"></div><div id="finder"></div><div id="flash"></div><div id="over"></div>
+</main>
+<section id="panel">
+<div class="screen" id="home">
+<p><b>Your phone is the gun. Your camera is the map.</b> Aim at a real person, pull the trigger, and it knows if you hit them.</p>
+<button class="go" id="resume" data-do="resume" hidden>Camera allowed. Carry on</button>
+<button class="go" id="invitejoin" data-do="join" hidden></button>
+<div class="two"><button data-do="range"><b>Practice</b><span>Shoot anyone in view, 60 seconds</span></button><button data-do="drones"><b>Drone attack</b><span id="best"></span></button></div>
+<label>Your name<input id="name" maxlength="14" autocomplete="off" placeholder="What friends will see"></label>
+<button class="go needs-net" data-do="host" disabled>Host a match</button>
+<div class="join"><label>Room code<input id="codein" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"></label><button class="needs-net" data-do="code" disabled style="min-height:48px">Join</button></div>
+<p id="codeerr" role="alert"></p><p id="netnote" class="tiny"></p><div id="open"></div>
+<p class="tiny">Play in a private place, never in public, and only with adults who know they’re in the game. Video stays on each phone.</p>
+</div>
+<div class="screen" id="blocked" hidden>
+<h2>The camera is blocked here</h2>
+<p>The camera is the map, so there’s no game without it. If you tapped a link inside a chat app, open it in your browser instead.</p>
+<ol><li>Copy this link.</li><li>Open Safari or Chrome and paste it in the address bar.</li><li>Tap Allow when it asks for the camera. If you said no before, allow it in the browser’s site settings.</li></ol>
+<div id="link"></div><script>document.getElementById("link").textContent = location.origin + location.pathname</script>
+<button class="go" data-do="copy">Copy link</button><p id="copied" role="status"></p><p id="camwhy" class="tiny"></p>
+<div class="two"><button data-do="retry"><b>Try again</b><span>Just allowed it? Tap here</span></button><button data-do="home"><b>Back</b><span>To the start</span></button></div>
+</div>
+<div class="screen" id="lobby" hidden>
+<div class="head"><div><span class="tiny">Room code</span><div class="big" id="code"></div></div><button data-do="invite">Invite friends</button></div>
+<div><div id="modes"></div><p id="modenote" class="tiny"></p></div>
+<p id="invited" class="tiny" role="status"></p><ul id="players"></ul><div id="lobbynote"></div><div id="startrow"></div>
+<div class="two"><button data-do="smith"><b>Gunsmith</b><span>Pick your weapon</span></button><button data-do="leave"><b>Leave</b><span>Back to the start</span></button></div>
+</div>
+<div class="screen" id="smith" hidden>
+<div class="head"><h2>Gunsmith</h2><button data-do="smithback">Done</button></div><div id="guns"></div><div id="gunstats"></div><div id="mods"></div>
+</div>
+<div class="screen" id="scan" hidden>
+<div class="head"><h2>Scan <span id="scanwho"></span></h2><button data-do="scanback">Back</button></div><div id="scanbar"></div><p id="scannote"></p>
+<p class="tiny">This saves the colours of their top, not a picture, so shots go to the right player.</p>
+</div>
+<div class="screen" id="play" hidden>
+<div class="left"><button id="quit" data-do="quit">Quit</button><div id="hp"></div><div class="kits">
+<button class="kit" id="b-boom" aria-label="Grenade"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 3h8v4h3c4 1 5 5 4 9l-2-1c0-3 0-5-3-5h-2v1a10 10 0 1 1-8 0z"/></svg><i id="n-boom"></i></button>
+<button class="kit" id="b-flash" aria-label="Flashbang"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1l2.5 9 6-6.5-2.5 8.5 9 0-8 4.5 8 5-9-.5 2 8.5-6-6.5-2 8.5-2.5-8.5-6 6 2.5-8.5-9 .5 8-4.5-8-4.5 9 0-2.5-8.5 6 6z"/></svg><i id="n-flash"></i></button>
+<button class="kit" id="b-smoke" aria-label="Smoke"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 27a7 7 0 0 1-1-13.9A8 8 0 0 1 23 11a8 8 0 0 1 1 16z"/></svg><i id="n-smoke"></i></button></div></div>
+<button id="fire"><span><b id="firetext">Fire</b><small id="gunname"></small></span></button>
+</div>
+<div class="screen" id="results" hidden>
+<h2 id="restitle"></h2><div id="podium"></div><ul id="table"></ul><div id="who"></div><div id="again"></div>
+<button data-do="smith">Gunsmith</button>
+</div>
+</section>
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script>self.SITE = {}</script><script src="js/relay.js"></script>
+<script src="js/world.js"></script><script src="js/fx.js"></script><script src="js/detect.js"></script><script src="js/net.js"></script><script src="js/drones.js"></script><script src="js/main.js"></script>
+</body>
+</html>
